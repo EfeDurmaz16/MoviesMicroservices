@@ -22,6 +22,11 @@ namespace Movies.APP.Features.Movies
         [Range(1, int.MaxValue,
             ErrorMessage = "{0} must be positive!")]
         public int? DirectorId { get; set; }
+
+        [Required(ErrorMessage = "{0} is required!")]
+        [Range(1, int.MaxValue,
+            ErrorMessage = "{0} must be positive!")]
+        public int? GenreId { get; set; }
     }
 
     public class MovieAddHandler : DbService<Movie>,
@@ -45,6 +50,11 @@ namespace Movies.APP.Features.Movies
                     d.Id == directorId, cancellationToken))
                 return Error("Director not found!");
 
+            if (request.GenreId is not int genreId ||
+                !await _db.Set<Genre>().AnyAsync(g =>
+                    g.Id == genreId, cancellationToken))
+                return Error("Genre not found!");
+
             if (await DbQuery().AnyAsync(m =>
                 m.Name == request.Name.Trim(), cancellationToken
             ))
@@ -56,6 +66,7 @@ namespace Movies.APP.Features.Movies
                 ReleaseDate = request.ReleaseDate,
                 TotalRevenue = request.TotalRevenue ?? 0,
                 DirectorId = directorId,
+                GenreId = genreId
             };
             await DbAddAsync(movieEntity, cancellationToken);
 

@@ -166,7 +166,8 @@ namespace Movies.Tests
             _db.Set<Movie>().Add(new Movie
             {
                 Name = "Inception",
-                DirectorId = director.Id
+                DirectorId = director.Id,
+                Genre = new Genre { Name = "Science Fiction" }
             });
             await _db.SaveChangesAsync();
 
@@ -186,9 +187,10 @@ namespace Movies.Tests
         {
             var nolan = await AddDirector("Christopher", "Nolan");
             var villeneuve = await AddDirector("Denis", "Villeneuve");
+            var genre = new Genre { Name = "Science Fiction" };
             _db.Set<Movie>().AddRange(
-                new Movie { Name = "Inception", DirectorId = nolan.Id },
-                new Movie { Name = "Dune", DirectorId = villeneuve.Id });
+                new Movie { Name = "Inception", DirectorId = nolan.Id, Genre = genre },
+                new Movie { Name = "Dune", DirectorId = villeneuve.Id, Genre = genre });
             await _db.SaveChangesAsync();
 
             var movies = await (await _mediator.Send(

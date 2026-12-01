@@ -2,7 +2,6 @@ using CORE.Domain;
 using CORE.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.Text.RegularExpressions;
 using Movies.APP.Domain;
 using Movies.APP.Features.Movies;
 
@@ -32,6 +31,14 @@ namespace Movies.APP.Features.Directors
         {
         }
 
+        protected override IQueryable<Director> DbQuery()
+        {
+            return base.DbQuery()
+                .OrderBy(director => director.LastName)
+                .ThenBy(director => director.FirstName)
+                .ThenBy(director => director.Id);
+        }
+
         public Task<IQueryable<DirectorQueryResponse>> Handle(
             DirectorQueryRequest request, CancellationToken cancellationToken)
         {
@@ -39,24 +46,21 @@ namespace Movies.APP.Features.Directors
 
             if (!string.IsNullOrWhiteSpace(request.LastName))
             {
-                var lastNamePattern = "(?i)" + Regex.Escape(request.LastName.Trim());
-                query = query.Where(d => Regex.IsMatch(d.LastName, lastNamePattern));
+                var lastName = request.LastName.Trim().ToLower();
+                query = query.Where(director =>
+                    director.LastName.ToLower().Contains(lastName));
             }
 
             if (request.IsRetired.HasValue)
-                query = query.Where(d => d.IsRetired == request.IsRetired.Value);
+                query = query.Where(director => director.IsRetired == request.IsRetired.Value);
 
-            return Task.FromResult(
-                query.OrderBy(d => d.LastName)
-                    .ThenBy(d => d.FirstName)
-                    .ThenBy(d => d.Id)
-                    .Select(d => new DirectorQueryResponse
-                    {
-                        Id = d.Id,
-                        FirstName = d.FirstName,
-                        LastName = d.LastName,
-                        IsRetired = d.IsRetired
-                    }));
+            return Task.FromResult(query.Select(director => new DirectorQueryResponse
+            {
+                Id = director.Id,
+                FirstName = director.FirstName,
+                LastName = director.LastName,
+                IsRetired = director.IsRetired
+            }));
         }
     }
 
@@ -72,20 +76,28 @@ namespace Movies.APP.Features.Directors
         {
         }
 
+        protected override IQueryable<Movie> DbQuery()
+        {
+            return base.DbQuery()
+                .Include(movie => movie.Genre)
+                .OrderBy(movie => movie.Name)
+                .ThenBy(movie => movie.Id);
+        }
+
         public Task<IQueryable<MovieQueryResponse>> Handle(
             DirectorMoviesQueryRequest request, CancellationToken cancellationToken)
         {
             return Task.FromResult(
-                DbQuery().Where(m => m.DirectorId == request.Id)
-                    .OrderBy(m => m.Name)
-                    .ThenBy(m => m.Id)
-                    .Select(m => new MovieQueryResponse
+                DbQuery().Where(movie => movie.DirectorId == request.Id)
+                    .Select(movie => new MovieQueryResponse
                     {
-                        Id = m.Id,
-                        Name = m.Name,
-                        ReleaseDate = m.ReleaseDate,
-                        TotalRevenue = m.TotalRevenue,
-                        DirectorId = m.DirectorId
+                        Id = movie.Id,
+                        Name = movie.Name,
+                        ReleaseDate = movie.ReleaseDate,
+                        TotalRevenue = movie.TotalRevenue,
+                        DirectorId = movie.DirectorId,
+                        GenreId = movie.GenreId,
+                        GenreNameR = movie.Genre.Name
                     }));
         }
     }

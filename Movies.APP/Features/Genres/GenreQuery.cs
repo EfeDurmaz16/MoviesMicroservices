@@ -2,7 +2,6 @@ using CORE.Domain;
 using CORE.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.Text.RegularExpressions;
 using Movies.APP.Domain;
 using Movies.APP.Features.Movies;
 
@@ -32,7 +31,7 @@ namespace Movies.APP.Features.Genres
         protected override IQueryable<Genre> DbQuery()
         {
             return base.DbQuery()
-                .Include(genre => genre.MovieGenres)
+                .Include(genre => genre.Movies)
                 .OrderBy(genre => genre.Name)
                 .ThenBy(genre => genre.Id);
         }
@@ -42,17 +41,18 @@ namespace Movies.APP.Features.Genres
             CancellationToken cancellationToken)
         {
             var query = DbQuery();
+
             if (!string.IsNullOrWhiteSpace(request.Name))
             {
-                var namePattern = "(?i)" + Regex.Escape(request.Name.Trim());
-                query = query.Where(genre => Regex.IsMatch(genre.Name, namePattern));
+                var name = request.Name.Trim().ToLower();
+                query = query.Where(genre => genre.Name.ToLower().Contains(name));
             }
 
             return Task.FromResult(query.Select(genre => new GenreQueryResponse
             {
                 Id = genre.Id,
                 Name = genre.Name,
-                MovieCountR = genre.MovieGenres.Count
+                MovieCountR = genre.Movies.Count
             }));
         }
     }
@@ -69,20 +69,28 @@ namespace Movies.APP.Features.Genres
         {
         }
 
+        protected override IQueryable<Movie> DbQuery()
+        {
+            return base.DbQuery()
+                .Include(movie => movie.Genre)
+                .OrderBy(movie => movie.Name)
+                .ThenBy(movie => movie.Id);
+        }
+
         public Task<IQueryable<MovieQueryResponse>> Handle(
             GenreMoviesQueryRequest request, CancellationToken cancellationToken)
         {
             return Task.FromResult(
-                DbQuery().Where(m => m.MovieGenres.Any(movieGenre => movieGenre.GenreId == request.Id))
-                    .OrderBy(m => m.Name)
-                    .ThenBy(m => m.Id)
-                    .Select(m => new MovieQueryResponse
+                DbQuery().Where(movie => movie.GenreId == request.Id)
+                    .Select(movie => new MovieQueryResponse
                     {
-                        Id = m.Id,
-                        Name = m.Name,
-                        ReleaseDate = m.ReleaseDate,
-                        TotalRevenue = m.TotalRevenue,
-                        DirectorId = m.DirectorId
+                        Id = movie.Id,
+                        Name = movie.Name,
+                        ReleaseDate = movie.ReleaseDate,
+                        TotalRevenue = movie.TotalRevenue,
+                        DirectorId = movie.DirectorId,
+                        GenreId = movie.GenreId,
+                        GenreNameR = movie.Genre.Name
                     }));
         }
     }

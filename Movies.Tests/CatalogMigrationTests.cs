@@ -26,40 +26,45 @@ namespace Movies.Tests
                 legacyTables.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' " +
                     "AND name IN ('Users', 'UserRoles', 'Roles', 'Statuses')";
                 Assert.Equal(4L, (long)await legacyTables.ExecuteScalarAsync());
+
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Directors (Id, FirstName, LastName, IsRetired) " +
+                    "VALUES (1, 'Christopher', 'Nolan', 0)");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Genres (Id, Name) VALUES (1, 'Science Fiction')");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Movies (Id, Name, ReleaseDate, TotalRevenue, DirectorId) " +
+                    "VALUES (1, 'Inception', '2010-07-16 00:00:00', '825.5', 1)");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO MovieGenres (MovieId, GenreId) VALUES (1, 1)");
+                await db.Database.MigrateAsync();
             }
             else
             {
                 await db.Database.MigrateAsync();
+
+                var director = new Director { FirstName = "Christopher", LastName = "Nolan" };
+                var genre = new Genre { Name = "Science Fiction" };
+                db.Movies.Add(new Movie
+                {
+                    Name = "Inception", Director = director, Genre = genre,
+                    ReleaseDate = new DateTime(2010, 7, 16), TotalRevenue = 825.5m
+                });
+                await db.SaveChangesAsync();
             }
 
-            var director = new Director { FirstName = "Christopher", LastName = "Nolan" };
-            var movie = new Movie
-            {
-                Name = "Inception", Director = director,
-                ReleaseDate = new DateTime(2010, 7, 16), TotalRevenue = 825.5m
-            };
-            var genre = new Genre { Name = "Science Fiction" };
-            db.MovieGenres.Add(new MovieGenre { Movie = movie, Genre = genre });
-            await db.SaveChangesAsync();
-
-            await db.Database.MigrateAsync();
             db.ChangeTracker.Clear();
 
             var storedDirector = Assert.Single(await db.Directors.ToListAsync());
-            Assert.Equal(director.Id, storedDirector.Id);
             Assert.Equal("Nolan", storedDirector.LastName);
-            var storedMovie = Assert.Single(await db.Movies.ToListAsync());
-            Assert.Equal(movie.Id, storedMovie.Id);
-            Assert.Equal("Inception", storedMovie.Name);
-            Assert.Equal(director.Id, storedMovie.DirectorId);
-            Assert.Equal(movie.ReleaseDate, storedMovie.ReleaseDate);
-            Assert.Equal(825.5m, storedMovie.TotalRevenue);
             var storedGenre = Assert.Single(await db.Genres.ToListAsync());
-            Assert.Equal(genre.Id, storedGenre.Id);
             Assert.Equal("Science Fiction", storedGenre.Name);
-            var storedLink = Assert.Single(await db.MovieGenres.ToListAsync());
-            Assert.Equal(movie.Id, storedLink.MovieId);
-            Assert.Equal(genre.Id, storedLink.GenreId);
+            var storedMovie = Assert.Single(await db.Movies.ToListAsync());
+            Assert.Equal("Inception", storedMovie.Name);
+            Assert.Equal(storedDirector.Id, storedMovie.DirectorId);
+            Assert.Equal(storedGenre.Id, storedMovie.GenreId);
+            Assert.Equal(new DateTime(2010, 7, 16), storedMovie.ReleaseDate);
+            Assert.Equal(825.5m, storedMovie.TotalRevenue);
             Assert.Empty(await db.Database.GetPendingMigrationsAsync());
 
             using var tablesCommand = connection.CreateCommand();
@@ -72,7 +77,7 @@ namespace Movies.Tests
             }
             Assert.Equal(new[]
             {
-                "Directors", "Genres", "MovieGenres", "Movies", "__EFMigrationsHistory", "sqlite_sequence"
+                "Directors", "Genres", "Movies", "__EFMigrationsHistory", "sqlite_sequence"
             }, tables);
 
             using var foreignKeysCommand = connection.CreateCommand();

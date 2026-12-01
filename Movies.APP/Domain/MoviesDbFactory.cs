@@ -18,16 +18,13 @@ namespace Movies.APP.Domain
             if (db.Directors.Any() || db.Genres.Any() || db.Movies.Any())
                 return false;
 
+            db.Genres.Add(new Genre { Name = "Adventure" });
             db.Movies.Add(new Movie
             {
                 Name = "Interstellar",
                 ReleaseDate = new DateTime(2014, 11, 7),
                 Director = new Director { FirstName = "Christopher", LastName = "Nolan" },
-                MovieGenres = new List<MovieGenre>
-                {
-                    new MovieGenre { Genre = new Genre { Name = "Science Fiction" } },
-                    new MovieGenre { Genre = new Genre { Name = "Adventure" } }
-                }
+                Genre = new Genre { Name = "Science Fiction" }
             });
             db.SaveChanges();
             transaction.Commit();

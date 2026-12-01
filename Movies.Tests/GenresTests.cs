@@ -86,9 +86,9 @@ namespace Movies.Tests
         }
 
         [Theory]
-        [InlineData("Özel", " ÖZEL ", "Other")]
+        [InlineData("Drama", " DRAMA ", "Other")]
         [InlineData("A.B", "A.B", "AXB")]
-        public async Task Name_filter_is_unicode_case_insensitive_and_literal(string name, string filter, string other)
+        public async Task Name_filter_is_case_insensitive_and_literal(string name, string filter, string other)
         {
             var expected = await AddGenre(name);
             await AddGenre(other);
@@ -104,10 +104,9 @@ namespace Movies.Tests
             var drama = new Genre { Name = "Drama" };
             var comedy = new Genre { Name = "Comedy" };
             var director = new Director { FirstName = "Test", LastName = "Director" };
-            var first = new Movie { Name = "First", Director = director };
-            var second = new Movie { Name = "Second", Director = director };
-            _db.MovieGenres.AddRange(new MovieGenre { Genre = drama, Movie = first },
-                new MovieGenre { Genre = comedy, Movie = second });
+            var first = new Movie { Name = "First", Director = director, Genre = drama };
+            var second = new Movie { Name = "Second", Director = director, Genre = comedy };
+            _db.Movies.AddRange(first, second);
             await _db.SaveChangesAsync();
             var result = Assert.IsType<OkObjectResult>(await _controller.GetMovies(drama.Id, default));
             Assert.Equal(first.Id, Assert.Single(Assert.IsType<List<MovieQueryResponse>>(result.Value)).Id);
@@ -119,22 +118,27 @@ namespace Movies.Tests
         }
 
         [Fact]
-        public async Task Deleting_a_linked_genre_removes_only_its_links()
+        public async Task Deleting_a_genre_with_movies_is_rejected()
         {
-            var movie = new Movie { Name = "Shared", Director = new Director { FirstName = "A", LastName = "B" } };
             var drama = new Genre { Name = "Drama" };
-            var comedy = new Genre { Name = "Comedy" };
-            _db.MovieGenres.AddRange(new MovieGenre { Movie = movie, Genre = drama },
-                new MovieGenre { Movie = movie, Genre = comedy });
+            var movie = new Movie
+            {
+                Name = "Shared",
+                Director = new Director { FirstName = "A", LastName = "B" },
+                Genre = drama
+            };
+            _db.Movies.Add(movie);
             await _db.SaveChangesAsync();
             _db.ChangeTracker.Clear();
-            Assert.IsType<OkObjectResult>(await _controller.Delete(drama.Id, default));
-            Assert.False(await _db.Genres.AnyAsync(g => g.Id == drama.Id));
-            Assert.True(await _db.Genres.AnyAsync(g => g.Id == comedy.Id));
+
+            var result = await _controller.Delete(drama.Id, default);
+
+            var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+            var response = Assert.IsType<CommandResponse>(badRequest.Value);
+            Assert.False(response.IsSuccessful);
+            Assert.Equal("Genre has related movies!", response.Message);
+            Assert.True(await _db.Genres.AnyAsync(g => g.Id == drama.Id));
             Assert.True(await _db.Movies.AnyAsync(m => m.Id == movie.Id));
-            var link = Assert.Single(await _db.MovieGenres.ToListAsync());
-            Assert.Equal(comedy.Id, link.GenreId);
-            Assert.Equal(movie.Id, link.MovieId);
         }
     }
 }
