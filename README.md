@@ -46,7 +46,7 @@ The catalog has 15 CRUD operations, two related-movie queries and one optional s
 ## Data rules
 
 - Required names are validated and trimmed. Movie titles allow up to 100 characters and genre names up to 25. Movie and Genre duplicate-name checks use exact, case-sensitive names, matching the existing instructor-style checks.
-- Name searches trim the value and compare lower-cased strings through the SQLite provider. ASCII names are case-insensitive, punctuation is matched literally, and multiple filters are combined with AND.
+- Name searches trim the input and use substring matching in SQLite. ASCII names can be searched in any case. For accented letters, use the spelling and case in the catalog. Punctuation is matched literally. Multiple filters are combined with AND.
 - Movie TotalRevenue defaults to 0 and cannot be negative. ReleaseDate may be null; year filtering excludes null dates. DirectorId must identify an existing Director and GenreId must identify an existing Genre.
 - A Movie belongs to one Genre through `Movie.GenreId`. Deleting a Movie keeps its Director and Genre.
 - A Director or Genre with movies cannot be deleted. The API returns `400 Bad Request` and the database foreign keys enforce the same rule.
@@ -57,7 +57,7 @@ See [the ER diagram](docs/er-diagram.md).
 
 The context and connection-string key are now `MoviesDb`; the default file is `MoviesDB.db`. The old UsersDB.db is not automatically opened or converted. Before pulling this cleanup into an older clone, keep a backup of any local database you need: the previously tracked sample DB/WAL/SHM files are no longer part of the repository.
 
-Historical migrations retain their IDs and old Users table names so previous schemas remain recognizable. The migration that removes the legacy Users tables preserves valid Movie, Director and Genre data. The latest migration removes `MovieGenres` and converts each existing link into `Movie.GenreId` (the first link when a movie had several); movies without a link receive an Uncategorized genre. Applying the legacy cleanup deliberately to a previous database removes the old demo user data; back up first.
+Historical migrations retain their IDs and old Users table names so previous schemas remain recognizable. The migration that removes the legacy Users tables preserves valid Movie, Director and Genre data. Before starting the updated API on an existing catalog, back up the SQLite database. The latest migration assigns each movie its lowest linked genre ID. Movies without links use the genre named `Uncategorized`, which the migration creates if needed. It then drops the join table. Restoring the backup is the only way to recover the extra genre links. Applying the legacy cleanup deliberately to a previous database removes the old demo user data; back up first.
 
 An older database containing Movies without valid Directors is rejected by the Director FK migration, preserving its existing data. Use a separate fresh database for the demo, or map real Director records before importing old movie data. No fake Directors are generated.
 

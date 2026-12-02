@@ -45,8 +45,10 @@ DELETE {{baseUrl}}/api/genres/{{genreId}}
 ### Delete the movie
 DELETE {{baseUrl}}/api/movies/{{movieId}}
 
-### The unreferenced genre and director can now be deleted
+### Delete the unreferenced genre
 DELETE {{baseUrl}}/api/genres/{{genreId}}
+
+### Delete the unreferenced director
 DELETE {{baseUrl}}/api/directors/{{directorId}}
 
 ### Load sample data into an empty catalog

@@ -1,6 +1,6 @@
 # Movie Catalog ER diagram
 
-Phase 1 data model from the course MOVIES diagram.
+Movie Catalog data model after the Phase 1 review. Each movie has one director and one genre.
 
 ```mermaid
 erDiagram
