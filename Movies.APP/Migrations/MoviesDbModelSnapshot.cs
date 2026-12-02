@@ -65,6 +65,9 @@ namespace Movies.APP.Migrations
                     b.Property<int>("DirectorId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("GenreId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -79,22 +82,9 @@ namespace Movies.APP.Migrations
 
                     b.HasIndex("DirectorId");
 
-                    b.ToTable("Movies");
-                });
-
-            modelBuilder.Entity("Movies.APP.Domain.MovieGenre", b =>
-                {
-                    b.Property<int>("MovieId")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<int>("GenreId")
-                        .HasColumnType("INTEGER");
-
-                    b.HasKey("MovieId", "GenreId");
-
                     b.HasIndex("GenreId");
 
-                    b.ToTable("MovieGenres");
+                    b.ToTable("Movies");
                 });
 
             modelBuilder.Entity("Movies.APP.Domain.Movie", b =>
@@ -105,26 +95,15 @@ namespace Movies.APP.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Director");
-                });
-
-            modelBuilder.Entity("Movies.APP.Domain.MovieGenre", b =>
-                {
                     b.HasOne("Movies.APP.Domain.Genre", "Genre")
-                        .WithMany("MovieGenres")
+                        .WithMany("Movies")
                         .HasForeignKey("GenreId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Movies.APP.Domain.Movie", "Movie")
-                        .WithMany("MovieGenres")
-                        .HasForeignKey("MovieId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                    b.Navigation("Director");
 
                     b.Navigation("Genre");
-
-                    b.Navigation("Movie");
                 });
 
             modelBuilder.Entity("Movies.APP.Domain.Director", b =>
@@ -134,12 +113,7 @@ namespace Movies.APP.Migrations
 
             modelBuilder.Entity("Movies.APP.Domain.Genre", b =>
                 {
-                    b.Navigation("MovieGenres");
-                });
-
-            modelBuilder.Entity("Movies.APP.Domain.Movie", b =>
-                {
-                    b.Navigation("MovieGenres");
+                    b.Navigation("Movies");
                 });
 #pragma warning restore 612, 618
         }

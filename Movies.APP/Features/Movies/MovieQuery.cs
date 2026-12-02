@@ -3,7 +3,6 @@ using CORE.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Movies
@@ -26,6 +25,10 @@ namespace Movies.APP.Features.Movies
         public decimal TotalRevenue { get; set; }
 
         public int DirectorId { get; set; }
+
+        public int GenreId { get; set; }
+
+        public string GenreNameR { get; set; }
     }
 
     public class MovieQueryHandler : DbService<Movie>,
@@ -35,6 +38,14 @@ namespace Movies.APP.Features.Movies
         {
         }
 
+        protected override IQueryable<Movie> DbQuery()
+        {
+            return base.DbQuery()
+                .Include(movie => movie.Genre)
+                .OrderBy(movie => movie.Name)
+                .ThenBy(movie => movie.Id);
+        }
+
         public Task<IQueryable<MovieQueryResponse>> Handle(
             MovieQueryRequest request, CancellationToken cancellationToken)
         {
@@ -42,27 +53,28 @@ namespace Movies.APP.Features.Movies
 
             if (!string.IsNullOrWhiteSpace(request.Name))
             {
-                var namePattern = "(?i)" + Regex.Escape(request.Name.Trim());
-                query = query.Where(m => Regex.IsMatch(m.Name, namePattern));
+                var name = request.Name.Trim();
+                var folded = name.ToLowerInvariant();
+                query = query.Where(movie =>
+                    movie.Name.Contains(name) || movie.Name.ToLower().Contains(folded));
             }
 
             if (request.ReleaseYear is int releaseYear)
             {
-                query = query.Where(m => m.ReleaseDate.HasValue &&
-                    m.ReleaseDate.Value.Year == releaseYear);
+                query = query.Where(movie => movie.ReleaseDate.HasValue &&
+                    movie.ReleaseDate.Value.Year == releaseYear);
             }
 
-            return Task.FromResult(
-                query.OrderBy(m => m.Name)
-                    .ThenBy(m => m.Id)
-                    .Select(m => new MovieQueryResponse
-                    {
-                        Id = m.Id,
-                        Name = m.Name,
-                        ReleaseDate = m.ReleaseDate,
-                        TotalRevenue = m.TotalRevenue,
-                        DirectorId = m.DirectorId
-                    }));
+            return Task.FromResult(query.Select(movie => new MovieQueryResponse
+            {
+                Id = movie.Id,
+                Name = movie.Name,
+                ReleaseDate = movie.ReleaseDate,
+                TotalRevenue = movie.TotalRevenue,
+                DirectorId = movie.DirectorId,
+                GenreId = movie.GenreId,
+                GenreNameR = movie.Genre.Name
+            }));
         }
     }
 }

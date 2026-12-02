@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Movies.API.Controllers;
 using Movies.APP.Domain;
 using Movies.APP.Features.Directors;
+using Movies.APP.Features.Movies;
 using Xunit;
 
 namespace Movies.Tests
@@ -166,7 +167,8 @@ namespace Movies.Tests
             _db.Set<Movie>().Add(new Movie
             {
                 Name = "Inception",
-                DirectorId = director.Id
+                DirectorId = director.Id,
+                Genre = new Genre { Name = "Science Fiction" }
             });
             await _db.SaveChangesAsync();
 
@@ -182,21 +184,23 @@ namespace Movies.Tests
         }
 
         [Fact]
-        public async Task Related_movies_query_returns_only_the_given_directors_movies()
+        public async Task GetMovies_returns_only_the_given_directors_movies()
         {
             var nolan = await AddDirector("Christopher", "Nolan");
             var villeneuve = await AddDirector("Denis", "Villeneuve");
+            var genre = new Genre { Name = "Science Fiction" };
             _db.Set<Movie>().AddRange(
-                new Movie { Name = "Inception", DirectorId = nolan.Id },
-                new Movie { Name = "Dune", DirectorId = villeneuve.Id });
+                new Movie { Name = "Inception", DirectorId = nolan.Id, Genre = genre },
+                new Movie { Name = "Dune", DirectorId = villeneuve.Id, Genre = genre });
             await _db.SaveChangesAsync();
 
-            var movies = await (await _mediator.Send(
-                new DirectorMoviesQueryRequest { Id = nolan.Id })).ToListAsync();
-
-            var movie = Assert.Single(movies);
+            var controller = new DirectorsController(NullLogger<DirectorsController>.Instance, _mediator);
+            var result = Assert.IsType<OkObjectResult>(await controller.GetMovies(nolan.Id, default));
+            var movie = Assert.Single(Assert.IsType<List<MovieQueryResponse>>(result.Value));
             Assert.Equal("Inception", movie.Name);
             Assert.Equal(nolan.Id, movie.DirectorId);
+            Assert.Equal(genre.Id, movie.GenreId);
+            Assert.Equal(genre.Name, movie.GenreNameR);
         }
 
         [Fact]

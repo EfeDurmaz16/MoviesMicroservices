@@ -15,17 +15,11 @@ Content-Type: application/json
 
 {"name":"Science Fiction"}
 
-### Create a movie (use the returned director ID)
+### Create a movie (use the returned director and genre IDs)
 POST {{baseUrl}}/api/movies
 Content-Type: application/json
 
-{"name":"Inception","releaseDate":"2010-07-16T00:00:00","totalRevenue":825500000,"directorId":{{directorId}}}
-
-### Link the movie and genre
-POST {{baseUrl}}/api/movie-genres
-Content-Type: application/json
-
-{"movieId":{{movieId}},"genreId":{{genreId}}}
+{"name":"Inception","releaseDate":"2010-07-16T00:00:00","totalRevenue":825500000,"directorId":{{directorId}},"genreId":{{genreId}}}
 
 ### Movie filters
 GET {{baseUrl}}/api/movies?name=inception&releaseYear=2010
@@ -42,19 +36,19 @@ GET {{baseUrl}}/api/genres/{{genreId}}/movies
 ### Movies by a director
 GET {{baseUrl}}/api/directors/{{directorId}}/movies
 
-### Relationship filters
-GET {{baseUrl}}/api/movie-genres?movieId={{movieId}}&genreId={{genreId}}
-
 ### A referenced director cannot be deleted (400 Bad Request)
 DELETE {{baseUrl}}/api/directors/{{directorId}}
 
-### Delete a linked genre (movie survives)
+### A referenced genre cannot be deleted (400 Bad Request)
 DELETE {{baseUrl}}/api/genres/{{genreId}}
 
 ### Delete the movie
 DELETE {{baseUrl}}/api/movies/{{movieId}}
 
-### The unreferenced director can now be deleted
+### Delete the unreferenced genre
+DELETE {{baseUrl}}/api/genres/{{genreId}}
+
+### Delete the unreferenced director
 DELETE {{baseUrl}}/api/directors/{{directorId}}
 
 ### Load sample data into an empty catalog

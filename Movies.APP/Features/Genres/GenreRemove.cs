@@ -21,7 +21,7 @@ namespace Movies.APP.Features.Genres
         protected override IQueryable<Genre> DbQuery()
         {
             return base.DbQuery()
-                .Include(genre => genre.MovieGenres);
+                .Include(genre => genre.Movies);
         }
 
         public async Task<CommandResponse> Handle(
@@ -35,7 +35,8 @@ namespace Movies.APP.Features.Genres
             if (genreEntity is null)
                 return Error("Genre not found!");
 
-            DbRemove(genreEntity.MovieGenres);
+            if (genreEntity.Movies.Any())
+                return Error("Genre has related movies!");
 
             await DbRemoveAsync(
                 genreEntity,

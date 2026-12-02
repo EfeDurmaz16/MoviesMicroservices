@@ -8,5 +8,5 @@ public class Genre : Record
     [Required(ErrorMessage = "{0} is required!")]
     public string Name { get; set; }
 
-    public List<MovieGenre> MovieGenres { get; set; } = new();
+    public List<Movie> Movies { get; set; } = new();
 }

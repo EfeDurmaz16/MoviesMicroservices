@@ -10,8 +10,6 @@ namespace Movies.APP.Domain
 
         public DbSet<Genre> Genres { get; set; }
 
-        public DbSet<MovieGenre> MovieGenres { get; set; }
-
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -22,23 +20,11 @@ namespace Movies.APP.Domain
                 .HasForeignKey(movie => movie.DirectorId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            modelBuilder.Entity<MovieGenre>(entity =>
-            {
-                entity.HasKey(movieGenre =>
-                    new { movieGenre.MovieId, movieGenre.GenreId });
-
-                entity.Ignore(movieGenre => movieGenre.Id);
-
-                entity.HasOne(movieGenre => movieGenre.Movie)
-                    .WithMany(movie => movie.MovieGenres)
-                    .HasForeignKey(movieGenre => movieGenre.MovieId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(movieGenre => movieGenre.Genre)
-                    .WithMany(genre => genre.MovieGenres)
-                    .HasForeignKey(movieGenre => movieGenre.GenreId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
+            modelBuilder.Entity<Movie>()
+                .HasOne(movie => movie.Genre)
+                .WithMany(genre => genre.Movies)
+                .HasForeignKey(movie => movie.GenreId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
 
         public MoviesDb(DbContextOptions options) : base(options)
