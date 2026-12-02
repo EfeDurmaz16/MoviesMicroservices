@@ -16,26 +16,22 @@ namespace Movies.APP.Migrations
                 type: "INTEGER",
                 nullable: true);
 
-            // Keep existing catalog data: a movie with links keeps its first
-            // genre, and movies without a link receive an Uncategorized genre.
-            migrationBuilder.Sql(
-                "INSERT INTO \"Genres\" (\"Name\") " +
-                "SELECT 'Uncategorized' " +
-                "WHERE EXISTS (SELECT 1 FROM \"Movies\") " +
-                "AND NOT EXISTS (SELECT 1 FROM \"Genres\" WHERE \"Name\" = 'Uncategorized') " +
-                "AND EXISTS (SELECT 1 FROM \"Movies\" m WHERE NOT EXISTS " +
-                "(SELECT 1 FROM \"MovieGenres\" mg WHERE mg.\"MovieId\" = m.\"Id\"));");
+            // Keep the lowest linked GenreId when a movie has several genres.
+            migrationBuilder.Sql("""
+                UPDATE Movies SET GenreId = (
+                    SELECT MIN(GenreId) FROM MovieGenres WHERE MovieId = Movies.Id
+                );
+                """);
 
-            migrationBuilder.Sql(
-                "UPDATE \"Movies\" SET \"GenreId\" = " +
-                "(SELECT MIN(\"GenreId\") FROM \"MovieGenres\" " +
-                "WHERE \"MovieGenres\".\"MovieId\" = \"Movies\".\"Id\") " +
-                "WHERE EXISTS (SELECT 1 FROM \"MovieGenres\" " +
-                "WHERE \"MovieGenres\".\"MovieId\" = \"Movies\".\"Id\");");
+            migrationBuilder.Sql("""
+                INSERT INTO Genres (Name)
+                SELECT 'Uncategorized'
+                WHERE EXISTS (SELECT 1 FROM Movies WHERE GenreId IS NULL)
+                  AND NOT EXISTS (SELECT 1 FROM Genres WHERE Name = 'Uncategorized');
 
-            migrationBuilder.Sql(
-                "UPDATE \"Movies\" SET \"GenreId\" = (SELECT MIN(\"Id\") FROM \"Genres\") " +
-                "WHERE \"GenreId\" IS NULL;");
+                UPDATE Movies SET GenreId = (SELECT MIN(Id) FROM Genres WHERE Name = 'Uncategorized')
+                WHERE GenreId IS NULL;
+                """);
 
             migrationBuilder.DropTable(
                 name: "MovieGenres");
