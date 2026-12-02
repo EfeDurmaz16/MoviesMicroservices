@@ -53,8 +53,10 @@ namespace Movies.APP.Features.Movies
 
             if (!string.IsNullOrWhiteSpace(request.Name))
             {
-                var name = request.Name.Trim().ToLower();
-                query = query.Where(movie => movie.Name.ToLower().Contains(name));
+                var name = request.Name.Trim();
+                var folded = name.ToLowerInvariant();
+                query = query.Where(movie =>
+                    movie.Name.Contains(name) || movie.Name.ToLower().Contains(folded));
             }
 
             if (request.ReleaseYear is int releaseYear)

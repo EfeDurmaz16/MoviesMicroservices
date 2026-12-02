@@ -3,7 +3,6 @@ using CORE.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Movies.APP.Domain;
-using Movies.APP.Features.Movies;
 
 namespace Movies.APP.Features.Directors
 {
@@ -46,9 +45,10 @@ namespace Movies.APP.Features.Directors
 
             if (!string.IsNullOrWhiteSpace(request.LastName))
             {
-                var lastName = request.LastName.Trim().ToLower();
+                var lastName = request.LastName.Trim();
+                var folded = lastName.ToLowerInvariant();
                 query = query.Where(director =>
-                    director.LastName.ToLower().Contains(lastName));
+                    director.LastName.Contains(lastName) || director.LastName.ToLower().Contains(folded));
             }
 
             if (request.IsRetired.HasValue)
@@ -61,44 +61,6 @@ namespace Movies.APP.Features.Directors
                 LastName = director.LastName,
                 IsRetired = director.IsRetired
             }));
-        }
-    }
-
-    public class DirectorMoviesQueryRequest : Record,
-        IRequest<IQueryable<MovieQueryResponse>>
-    {
-    }
-
-    public class DirectorMoviesQueryHandler : DbService<Movie>,
-        IRequestHandler<DirectorMoviesQueryRequest, IQueryable<MovieQueryResponse>>
-    {
-        public DirectorMoviesQueryHandler(DbContext db) : base(db)
-        {
-        }
-
-        protected override IQueryable<Movie> DbQuery()
-        {
-            return base.DbQuery()
-                .Include(movie => movie.Genre)
-                .OrderBy(movie => movie.Name)
-                .ThenBy(movie => movie.Id);
-        }
-
-        public Task<IQueryable<MovieQueryResponse>> Handle(
-            DirectorMoviesQueryRequest request, CancellationToken cancellationToken)
-        {
-            return Task.FromResult(
-                DbQuery().Where(movie => movie.DirectorId == request.Id)
-                    .Select(movie => new MovieQueryResponse
-                    {
-                        Id = movie.Id,
-                        Name = movie.Name,
-                        ReleaseDate = movie.ReleaseDate,
-                        TotalRevenue = movie.TotalRevenue,
-                        DirectorId = movie.DirectorId,
-                        GenreId = movie.GenreId,
-                        GenreNameR = movie.Genre.Name
-                    }));
         }
     }
 }

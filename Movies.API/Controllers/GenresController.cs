@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Movies.APP.Features.Genres;
+using Movies.APP.Features.Movies;
 
 namespace Movies.API.Controllers
 {
@@ -62,9 +63,9 @@ namespace Movies.API.Controllers
         {
             try
             {
-                var response = await _mediator.Send(
-                    new GenreMoviesQueryRequest { Id = id }, cancellationToken);
-                var list = await response.ToListAsync(cancellationToken);
+                var response = await _mediator.Send(new MovieQueryRequest(), cancellationToken);
+                var list = await response.Where(movie => movie.GenreId == id)
+                    .ToListAsync(cancellationToken);
                 return list.Count > 0 ? Ok(list) : NoContent();
             }
             catch (Exception exception)

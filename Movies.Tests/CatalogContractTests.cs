@@ -69,7 +69,8 @@ namespace Movies.Tests
             var secondGenre = new Genre { Name = "Drama" };
             var lastMovie = new Movie { Name = "Z Film", Director = director, Genre = secondGenre };
             var firstMovie = new Movie { Name = "A Film", Director = director, Genre = firstGenre };
-            _db.Movies.AddRange(lastMovie, firstMovie);
+            var middleMovie = new Movie { Name = "M Film", Director = lastDirector, Genre = firstGenre };
+            _db.Movies.AddRange(lastMovie, middleMovie, firstMovie);
             await _db.SaveChangesAsync();
 
             var directors = await _mediator.Send(new DirectorQueryRequest());
@@ -77,19 +78,21 @@ namespace Movies.Tests
                 await directors.Select(item => item.Id).ToListAsync());
 
             var movies = await _mediator.Send(new MovieQueryRequest());
-            Assert.Equal(new[] { firstMovie.Id, lastMovie.Id },
+            Assert.Equal(new[] { firstMovie.Id, middleMovie.Id, lastMovie.Id },
                 await movies.Select(item => item.Id).ToListAsync());
 
-            var directorMovies = await _mediator.Send(new DirectorMoviesQueryRequest { Id = director.Id });
+            var directorsController = new DirectorsController(NullLogger<DirectorsController>.Instance, _mediator);
+            var directorMovies = Assert.IsType<OkObjectResult>(await directorsController.GetMovies(director.Id, default));
             Assert.Equal(new[] { firstMovie.Id, lastMovie.Id },
-                await directorMovies.Select(item => item.Id).ToListAsync());
+                Assert.IsType<List<MovieQueryResponse>>(directorMovies.Value).Select(movie => movie.Id));
 
-            var genreMovies = await _mediator.Send(new GenreMoviesQueryRequest { Id = firstGenre.Id });
-            Assert.Equal(new[] { firstMovie.Id },
-                await genreMovies.Select(item => item.Id).ToListAsync());
+            var genresController = new GenresController(NullLogger<GenresController>.Instance, _mediator);
+            var genreMovies = Assert.IsType<OkObjectResult>(await genresController.GetMovies(firstGenre.Id, default));
+            Assert.Equal(new[] { firstMovie.Id, middleMovie.Id },
+                Assert.IsType<List<MovieQueryResponse>>(genreMovies.Value).Select(movie => movie.Id));
 
             var genres = await _mediator.Send(new GenreQueryRequest());
-            Assert.Equal(1, (await genres.SingleAsync(genre => genre.Id == firstGenre.Id)).MovieCountR);
+            Assert.Equal(2, (await genres.SingleAsync(genre => genre.Id == firstGenre.Id)).MovieCountR);
         }
 
         [Fact]

@@ -42,6 +42,7 @@ namespace Movies.Tests
         [Theory]
         [InlineData("Drama", "DRAMA", "Nolan", "NOLAN")]
         [InlineData("A.B", "A.B", "C.D", "C.D")]
+        [InlineData("Özel", "Özel", "Öztürk", "Öztürk")]
         public async Task Name_filters_match_case_and_treat_punctuation_literally(
             string movieName, string movieFilter, string lastName, string directorFilter)
         {

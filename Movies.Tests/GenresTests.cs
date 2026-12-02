@@ -88,6 +88,7 @@ namespace Movies.Tests
         [Theory]
         [InlineData("Drama", " DRAMA ", "Other")]
         [InlineData("A.B", "A.B", "AXB")]
+        [InlineData("Özel", " Özel ", "Other")]
         public async Task Name_filter_is_case_insensitive_and_literal(string name, string filter, string other)
         {
             var expected = await AddGenre(name);
