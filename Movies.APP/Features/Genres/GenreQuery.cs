@@ -1,13 +1,12 @@
 using CORE.Domain;
 using CORE.Services;
+using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Genres
 {
-    public class GenreQueryRequest : Record,
-        IRequest<IQueryable<GenreQueryResponse>>
+    public class GenreQueryRequest : IRequest<IQueryable<GenreQueryResponse>>
     {
         public string Name { get; set; }
     }
@@ -19,9 +18,7 @@ namespace Movies.APP.Features.Genres
         public int MovieCountR { get; set; }
     }
 
-    public class GenreQueryHandler : DbService<Genre>,
-        IRequestHandler<GenreQueryRequest,
-            IQueryable<GenreQueryResponse>>
+    public class GenreQueryHandler : DbService<Genre>, IRequestHandler<GenreQueryRequest, IQueryable<GenreQueryResponse>>
     {
         public GenreQueryHandler(DbContext db) : base(db)
         {
@@ -29,32 +26,22 @@ namespace Movies.APP.Features.Genres
 
         protected override IQueryable<Genre> DbQuery()
         {
-            return base.DbQuery()
-                .Include(genre => genre.Movies)
-                .OrderBy(genre => genre.Name)
-                .ThenBy(genre => genre.Id);
+            return base.DbQuery().Include(g => g.Movies).OrderBy(g => g.Name);
         }
 
-        public Task<IQueryable<GenreQueryResponse>> Handle(
-            GenreQueryRequest request,
-            CancellationToken cancellationToken)
+        public Task<IQueryable<GenreQueryResponse>> Handle(GenreQueryRequest request, CancellationToken cancellationToken)
         {
-            var query = DbQuery();
-
+            var entityQuery = DbQuery();
             if (!string.IsNullOrWhiteSpace(request.Name))
-            {
-                var name = request.Name.Trim();
-                var folded = name.ToLowerInvariant();
-                query = query.Where(genre =>
-                    genre.Name.Contains(name) || genre.Name.ToLower().Contains(folded));
-            }
+                entityQuery = entityQuery.Where(g => g.Name.StartsWith(request.Name.Trim()));
 
-            return Task.FromResult(query.Select(genre => new GenreQueryResponse
+            var query = entityQuery.Select(g => new GenreQueryResponse
             {
-                Id = genre.Id,
-                Name = genre.Name,
-                MovieCountR = genre.Movies.Count
-            }));
+                Id = g.Id,
+                Name = g.Name,
+                MovieCountR = g.Movies.Count
+            });
+            return Task.FromResult(query);
         }
     }
 }

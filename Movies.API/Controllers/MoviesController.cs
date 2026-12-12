@@ -1,136 +1,84 @@
-using CORE.Models;
+using Movies.APP.Features.Movies;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Movies.APP.Features.Movies;
 
 namespace Movies.API.Controllers
 {
-    [Route("api/movies")]
+    [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class MoviesController : ControllerBase
     {
-        private readonly ILogger<MoviesController> _logger;
         private readonly IMediator _mediator;
 
-        public MoviesController(ILogger<MoviesController> logger, IMediator mediator)
+        public MoviesController(IMediator mediator)
         {
-            _logger = logger;
             _mediator = mediator;
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get(
-            [FromQuery] MovieQueryRequest request, CancellationToken cancellationToken)
+        [AllowAnonymous]
+        public async Task<IActionResult> Get([FromQuery] MovieQueryRequest request)
         {
-            try
-            {
-                if (!ModelState.IsValid)
-                    return InvalidRequest();
-
-                var response = await _mediator.Send(request, cancellationToken);
-                var list = await response.ToListAsync(cancellationToken);
-                return list.Count > 0 ? Ok(list) : NoContent();
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "MoviesGet failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during MoviesGet."));
-            }
+            var response = await _mediator.Send(request);
+            var list = await response.ToListAsync();
+            if (list.Any())
+                return Ok(list);
+            return NoContent();
         }
 
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(int id)
         {
-            try
-            {
-                var response = await _mediator.Send(new MovieQueryRequest(), cancellationToken);
-                var item = await response.SingleOrDefaultAsync(m => m.Id == id, cancellationToken);
-                return item is not null ? Ok(item) : NoContent();
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "MoviesGetById failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during MoviesGetById."));
-            }
+            var response = await _mediator.Send(new MovieQueryRequest());
+            var item = await response.SingleOrDefaultAsync(r => r.Id == id);
+            if (item is not null)
+                return Ok(item);
+            return NoContent();
         }
 
         [HttpPost]
-        public async Task<IActionResult> Post(MovieAddRequest request, CancellationToken cancellationToken)
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Post(MovieAddRequest request)
         {
-            try
+            if (ModelState.IsValid)
             {
-                if (!ModelState.IsValid)
-                    return InvalidRequest();
-
-                var response = await _mediator.Send(request, cancellationToken);
+                var response = await _mediator.Send(request);
                 if (response.IsSuccessful)
                     return Ok(response);
-
-                ModelState.AddModelError(nameof(Post), response.Message);
-                return InvalidRequest();
+                ModelState.AddModelError("", response.Message);
             }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "MoviesPost failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during MoviesPost."));
-            }
+            return BadRequest(ModelState);
         }
 
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Put(int id, MovieUpdateRequest request, CancellationToken cancellationToken)
+        [HttpPut]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Put(MovieUpdateRequest request)
         {
-            try
+            if (ModelState.IsValid)
             {
-                if (!ModelState.IsValid)
-                    return InvalidRequest();
-
-                request.Id = id;
-                var response = await _mediator.Send(request, cancellationToken);
+                var response = await _mediator.Send(request);
                 if (response.IsSuccessful)
                     return Ok(response);
-
-                ModelState.AddModelError(nameof(Put), response.Message);
-                return InvalidRequest();
+                ModelState.AddModelError("", response.Message);
             }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "MoviesPut failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during MoviesPut."));
-            }
+            return BadRequest(ModelState);
         }
 
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(int id)
         {
-            try
+            if (ModelState.IsValid)
             {
-                var response = await _mediator.Send(new MovieRemoveRequest { Id = id }, cancellationToken);
+                var response = await _mediator.Send(new MovieRemoveRequest { Id = id });
                 if (response.IsSuccessful)
                     return Ok(response);
-
-                ModelState.AddModelError(nameof(Delete), response.Message);
-                return InvalidRequest();
+                ModelState.AddModelError("", response.Message);
             }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "MoviesDelete failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during MoviesDelete."));
-            }
-        }
-
-        private BadRequestObjectResult InvalidRequest()
-        {
-            var messages = ModelState.Values
-                .SelectMany(entry => entry.Errors)
-                .Select(error => error.ErrorMessage);
-
-            return BadRequest(new CommandResponse(false, string.Join("|", messages)));
+            return BadRequest(ModelState);
         }
     }
 }
