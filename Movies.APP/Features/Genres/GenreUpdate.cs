@@ -1,10 +1,10 @@
 using CORE.Domain;
 using CORE.Models;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Genres
 {
@@ -14,22 +14,31 @@ namespace Movies.APP.Features.Genres
         public string Name { get; set; }
     }
 
-    public class GenreUpdateHandler : DbService<Genre>, IRequestHandler<GenreUpdateRequest, CommandResponse>
+    public class GenreUpdateHandler : DbService<Genre>,
+        IRequestHandler<GenreUpdateRequest, CommandResponse>
     {
         public GenreUpdateHandler(DbContext db) : base(db)
         {
         }
 
-        public async Task<CommandResponse> Handle(GenreUpdateRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(GenreUpdateRequest request,
+            CancellationToken cancellationToken)
         {
-            if (await DbQuery().AnyAsync(g => g.Id != request.Id && g.Name == request.Name.Trim(), cancellationToken))
-                return Error("Genre with the same name already exists!");
-            var entity = await DbSingleAsync(request.Id);
-            if (entity is null)
+            if (await DbQuery()
+                .AnyAsync(genreEntity => genreEntity.Id != request.Id &&
+                    genreEntity.Name == request.Name.Trim(),
+                        cancellationToken))
+                return Error($"{request.Name} genre exists!");
+
+            var genreEntity = await DbSingleAsync(request.Id, cancellationToken);
+            if (genreEntity is null)
                 return Error("Genre not found!");
-            entity.Name = request.Name.Trim();
-            await DbUpdateAsync(entity, cancellationToken);
-            return Success(entity.Id, "Genre updated successfully.");
+
+            genreEntity.Name = request.Name.Trim();
+            await DbUpdateAsync(genreEntity, cancellationToken);
+
+            return Success(genreEntity.Id,
+                $"{genreEntity.Name} genre updated successfully.");
         }
     }
 }

@@ -1,12 +1,13 @@
 using CORE.Domain;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Genres
 {
-    public class GenreQueryRequest : IRequest<IQueryable<GenreQueryResponse>>
+    public class GenreQueryRequest : Record,
+        IRequest<IQueryable<GenreQueryResponse>>
     {
         public string Name { get; set; }
     }
@@ -18,7 +19,8 @@ namespace Movies.APP.Features.Genres
         public int MovieCountR { get; set; }
     }
 
-    public class GenreQueryHandler : DbService<Genre>, IRequestHandler<GenreQueryRequest, IQueryable<GenreQueryResponse>>
+    public class GenreQueryHandler : DbService<Genre>,
+        IRequestHandler<GenreQueryRequest, IQueryable<GenreQueryResponse>>
     {
         public GenreQueryHandler(DbContext db) : base(db)
         {
@@ -26,21 +28,23 @@ namespace Movies.APP.Features.Genres
 
         protected override IQueryable<Genre> DbQuery()
         {
-            return base.DbQuery().Include(g => g.Movies).OrderBy(g => g.Name);
+            return base.DbQuery()
+                .Include(g => g.Movies)
+                .OrderBy(g => g.Name);
         }
 
-        public Task<IQueryable<GenreQueryResponse>> Handle(GenreQueryRequest request, CancellationToken cancellationToken)
+        public Task<IQueryable<GenreQueryResponse>> Handle(
+            GenreQueryRequest request, CancellationToken cancellationToken)
         {
-            var entityQuery = DbQuery();
-            if (!string.IsNullOrWhiteSpace(request.Name))
-                entityQuery = entityQuery.Where(g => g.Name.StartsWith(request.Name.Trim()));
-
-            var query = entityQuery.Select(g => new GenreQueryResponse
+            var query = DbQuery().Select(g => new GenreQueryResponse
             {
                 Id = g.Id,
                 Name = g.Name,
                 MovieCountR = g.Movies.Count
             });
+            if (!string.IsNullOrWhiteSpace(request.Name))
+                query = query.Where(g => g.Name.StartsWith(request.Name.Trim()));
+
             return Task.FromResult(query);
         }
     }

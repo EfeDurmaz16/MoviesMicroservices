@@ -1,9 +1,9 @@
 using CORE.Domain;
 using CORE.Models;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Movies
 {
@@ -11,19 +11,23 @@ namespace Movies.APP.Features.Movies
     {
     }
 
-    public class MovieRemoveHandler : DbService<Movie>, IRequestHandler<MovieRemoveRequest, CommandResponse>
+    public class MovieRemoveHandler : DbService<Movie>,
+        IRequestHandler<MovieRemoveRequest, CommandResponse>
     {
         public MovieRemoveHandler(DbContext db) : base(db)
         {
         }
 
-        public async Task<CommandResponse> Handle(MovieRemoveRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(MovieRemoveRequest request,
+            CancellationToken cancellationToken)
         {
-            var entity = await DbSingleAsync(request.Id);
-            if (entity is null)
+            var movieEntity = await DbSingleAsync(request.Id, cancellationToken);
+            if (movieEntity is null)
                 return Error("Movie not found!");
-            await DbRemoveAsync(entity, cancellationToken);
-            return Success(entity.Id, "Movie removed successfully.");
+
+            await DbRemoveAsync(movieEntity, cancellationToken);
+
+            return Success(movieEntity.Id, "Movie deleted successfully.");
         }
     }
 }

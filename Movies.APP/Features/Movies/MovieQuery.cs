@@ -1,19 +1,20 @@
 using CORE.Domain;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Movies
 {
-    public class MovieQueryRequest : IRequest<IQueryable<MovieQueryResponse>>
+    public class MovieQueryRequest : Record,
+        IRequest<IQueryable<MovieQueryResponse>>
     {
         public string Name { get; set; }
 
-        [Range(1, 9999)]
         public int? ReleaseYear { get; set; }
+
         public int? DirectorId { get; set; }
+
         public int? GenreId { get; set; }
     }
 
@@ -34,7 +35,9 @@ namespace Movies.APP.Features.Movies
         public string GenreNameR { get; set; }
     }
 
-    public class MovieQueryHandler : DbService<Movie>, IRequestHandler<MovieQueryRequest, IQueryable<MovieQueryResponse>>
+    public class MovieQueryHandler : DbService<Movie>,
+        IRequestHandler<MovieQueryRequest,
+            IQueryable<MovieQueryResponse>>
     {
         public MovieQueryHandler(DbContext db) : base(db)
         {
@@ -42,25 +45,28 @@ namespace Movies.APP.Features.Movies
 
         protected override IQueryable<Movie> DbQuery()
         {
-            return base.DbQuery().Include(m => m.Director)
+            return base.DbQuery()
+                .Include(m => m.Director)
                 .Include(m => m.Genre)
                 .OrderByDescending(m => m.ReleaseDate)
                 .ThenBy(m => m.Name);
         }
 
-        public Task<IQueryable<MovieQueryResponse>> Handle(MovieQueryRequest request, CancellationToken cancellationToken)
+        public Task<IQueryable<MovieQueryResponse>> Handle(
+            MovieQueryRequest request, CancellationToken cancellationToken)
         {
-            var entityQuery = DbQuery();
+            var query = DbQuery();
             if (!string.IsNullOrWhiteSpace(request.Name))
-                entityQuery = entityQuery.Where(m => m.Name.StartsWith(request.Name.Trim()));
+                query = query.Where(m => m.Name.StartsWith(request.Name.Trim()));
             if (request.ReleaseYear.HasValue)
-                entityQuery = entityQuery.Where(m => m.ReleaseDate.HasValue && m.ReleaseDate.Value.Year == request.ReleaseYear);
+                query = query.Where(m => m.ReleaseDate.HasValue && m.ReleaseDate.Value.Year == request.ReleaseYear);
             if (request.DirectorId.HasValue)
-                entityQuery = entityQuery.Where(m => m.DirectorId == request.DirectorId);
+                query = query.Where(m => m.DirectorId == request.DirectorId);
             if (request.GenreId.HasValue)
-                entityQuery = entityQuery.Where(m => m.GenreId == request.GenreId);
+                query = query.Where(m => m.GenreId == request.GenreId);
 
-            var query = entityQuery.Select(m => new MovieQueryResponse
+            return Task.FromResult(
+                query.Select(m => new MovieQueryResponse
             {
                 Id = m.Id,
                 Name = m.Name,
@@ -70,8 +76,7 @@ namespace Movies.APP.Features.Movies
                 GenreId = m.GenreId,
                 DirectorNameR = m.Director.FirstName + " " + m.Director.LastName,
                 GenreNameR = m.Genre.Name
-            });
-            return Task.FromResult(query);
+            }));
         }
     }
 }

@@ -1,10 +1,10 @@
 using CORE.Domain;
 using CORE.Models;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Directors
 {
@@ -19,22 +19,25 @@ namespace Movies.APP.Features.Directors
         public bool IsRetired { get; set; }
     }
 
-    public class DirectorAddHandler : DbService<Director>, IRequestHandler<DirectorAddRequest, CommandResponse>
+    public class DirectorAddHandler : DbService<Director>,
+        IRequestHandler<DirectorAddRequest, CommandResponse>
     {
         public DirectorAddHandler(DbContext db) : base(db)
         {
         }
 
-        public async Task<CommandResponse> Handle(DirectorAddRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(DirectorAddRequest request,
+            CancellationToken cancellationToken)
         {
-            var entity = new Director
+            var directorEntity = new Director
             {
                 FirstName = request.FirstName.Trim(),
                 LastName = request.LastName.Trim(),
                 IsRetired = request.IsRetired
             };
-            await DbAddAsync(entity, cancellationToken);
-            return Success(entity.Id, "Director added successfully.");
+            await DbAddAsync(directorEntity, cancellationToken);
+
+            return Success(directorEntity.Id, "Director created successfully.");
         }
     }
 }

@@ -1,10 +1,10 @@
 using CORE.Domain;
 using CORE.Models;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Directors
 {
@@ -19,22 +19,26 @@ namespace Movies.APP.Features.Directors
         public bool IsRetired { get; set; }
     }
 
-    public class DirectorUpdateHandler : DbService<Director>, IRequestHandler<DirectorUpdateRequest, CommandResponse>
+    public class DirectorUpdateHandler : DbService<Director>,
+        IRequestHandler<DirectorUpdateRequest, CommandResponse>
     {
         public DirectorUpdateHandler(DbContext db) : base(db)
         {
         }
 
-        public async Task<CommandResponse> Handle(DirectorUpdateRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(DirectorUpdateRequest request,
+            CancellationToken cancellationToken)
         {
-            var entity = await DbSingleAsync(request.Id);
-            if (entity is null)
+            var directorEntity = await DbSingleAsync(request.Id, cancellationToken);
+            if (directorEntity is null)
                 return Error("Director not found!");
-            entity.FirstName = request.FirstName.Trim();
-            entity.LastName = request.LastName.Trim();
-            entity.IsRetired = request.IsRetired;
-            await DbUpdateAsync(entity, cancellationToken);
-            return Success(entity.Id, "Director updated successfully.");
+
+            directorEntity.FirstName = request.FirstName.Trim();
+            directorEntity.LastName = request.LastName.Trim();
+            directorEntity.IsRetired = request.IsRetired;
+            await DbUpdateAsync(directorEntity, cancellationToken);
+
+            return Success(directorEntity.Id, "Director updated successfully.");
         }
     }
 }

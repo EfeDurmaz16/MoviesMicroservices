@@ -1,12 +1,13 @@
 using CORE.Domain;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Directors
 {
-    public class DirectorQueryRequest : IRequest<IQueryable<DirectorQueryResponse>>
+    public class DirectorQueryRequest : Record,
+        IRequest<IQueryable<DirectorQueryResponse>>
     {
         public string LastName { get; set; }
 
@@ -22,7 +23,8 @@ namespace Movies.APP.Features.Directors
         public bool IsRetired { get; set; }
     }
 
-    public class DirectorQueryHandler : DbService<Director>, IRequestHandler<DirectorQueryRequest, IQueryable<DirectorQueryResponse>>
+    public class DirectorQueryHandler : DbService<Director>,
+        IRequestHandler<DirectorQueryRequest, IQueryable<DirectorQueryResponse>>
     {
         public DirectorQueryHandler(DbContext db) : base(db)
         {
@@ -30,24 +32,26 @@ namespace Movies.APP.Features.Directors
 
         protected override IQueryable<Director> DbQuery()
         {
-            return base.DbQuery().OrderBy(d => d.LastName).ThenBy(d => d.FirstName);
+            return base.DbQuery()
+                .OrderBy(d => d.LastName)
+                .ThenBy(d => d.FirstName);
         }
 
-        public Task<IQueryable<DirectorQueryResponse>> Handle(DirectorQueryRequest request, CancellationToken cancellationToken)
+        public Task<IQueryable<DirectorQueryResponse>> Handle(
+            DirectorQueryRequest request, CancellationToken cancellationToken)
         {
-            var entityQuery = DbQuery();
-            if (!string.IsNullOrWhiteSpace(request.LastName))
-                entityQuery = entityQuery.Where(d => d.LastName.StartsWith(request.LastName.Trim()));
-            if (request.IsRetired.HasValue)
-                entityQuery = entityQuery.Where(d => d.IsRetired == request.IsRetired);
-
-            var query = entityQuery.Select(d => new DirectorQueryResponse
+            var query = DbQuery().Select(d => new DirectorQueryResponse
             {
                 Id = d.Id,
                 FirstName = d.FirstName,
                 LastName = d.LastName,
                 IsRetired = d.IsRetired
             });
+            if (!string.IsNullOrWhiteSpace(request.LastName))
+                query = query.Where(d => d.LastName.StartsWith(request.LastName.Trim()));
+            if (request.IsRetired.HasValue)
+                query = query.Where(d => d.IsRetired == request.IsRetired);
+
             return Task.FromResult(query);
         }
     }

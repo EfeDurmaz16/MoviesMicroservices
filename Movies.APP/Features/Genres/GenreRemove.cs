@@ -1,9 +1,9 @@
 using CORE.Domain;
 using CORE.Models;
 using CORE.Services;
-using Movies.APP.Domain;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Movies.APP.Domain;
 
 namespace Movies.APP.Features.Genres
 {
@@ -11,7 +11,8 @@ namespace Movies.APP.Features.Genres
     {
     }
 
-    public class GenreRemoveHandler : DbService<Genre>, IRequestHandler<GenreRemoveRequest, CommandResponse>
+    public class GenreRemoveHandler : DbService<Genre>,
+        IRequestHandler<GenreRemoveRequest, CommandResponse>
     {
         public GenreRemoveHandler(DbContext db) : base(db)
         {
@@ -19,18 +20,22 @@ namespace Movies.APP.Features.Genres
 
         protected override IQueryable<Genre> DbQuery()
         {
-            return base.DbQuery().Include(g => g.Movies);
+            return base.DbQuery().Include(genreEntity => genreEntity.Movies);
         }
 
-        public async Task<CommandResponse> Handle(GenreRemoveRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(GenreRemoveRequest request,
+            CancellationToken cancellationToken)
         {
-            var entity = await DbSingleAsync(request.Id);
-            if (entity is null)
+            var genreEntity = await DbSingleAsync(request.Id, cancellationToken);
+            if (genreEntity is null)
                 return Error("Genre not found!");
-            if (entity.Movies.Any())
-                return Error("Genre cannot be removed because it has associated movies!");
-            await DbRemoveAsync(entity, cancellationToken);
-            return Success(entity.Id, "Genre removed successfully.");
+
+            if (genreEntity.Movies.Any())
+                return Error("Genre has relational movies!");
+
+            await DbRemoveAsync(genreEntity, cancellationToken);
+
+            return Success(genreEntity.Id, "Genre deleted successfully.");
         }
     }
 }
