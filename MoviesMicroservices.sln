@@ -14,6 +14,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		MS Guide 465.pdf = MS Guide 465.pdf
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Users.APP", "Users.APP\Users.APP.csproj", "{BF99ADFA-7699-4D73-AEDD-8BCCD04CBAF9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Users.API", "Users.API\Users.API.csproj", "{3D01EEAC-008F-471B-9C55-071F3305365F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +36,14 @@ Global
 		{B2436523-4487-4CA6-9318-31B5B7943597}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B2436523-4487-4CA6-9318-31B5B7943597}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B2436523-4487-4CA6-9318-31B5B7943597}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BF99ADFA-7699-4D73-AEDD-8BCCD04CBAF9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BF99ADFA-7699-4D73-AEDD-8BCCD04CBAF9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BF99ADFA-7699-4D73-AEDD-8BCCD04CBAF9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BF99ADFA-7699-4D73-AEDD-8BCCD04CBAF9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3D01EEAC-008F-471B-9C55-071F3305365F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D01EEAC-008F-471B-9C55-071F3305365F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3D01EEAC-008F-471B-9C55-071F3305365F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3D01EEAC-008F-471B-9C55-071F3305365F}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
