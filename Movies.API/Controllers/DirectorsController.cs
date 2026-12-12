@@ -1,8 +1,10 @@
-using Movies.APP.Features.Directors;
+#nullable disable
+using CORE.Models;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Movies.APP.Features.Directors;
 
 namespace Movies.API.Controllers
 {
@@ -11,73 +13,122 @@ namespace Movies.API.Controllers
     [Authorize]
     public class DirectorsController : ControllerBase
     {
+        private readonly ILogger<DirectorsController> _logger;
         private readonly IMediator _mediator;
 
-        public DirectorsController(IMediator mediator)
+        public DirectorsController(ILogger<DirectorsController> logger, IMediator mediator)
         {
+            _logger = logger;
             _mediator = mediator;
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get([FromQuery] DirectorQueryRequest request)
+        public async Task<IActionResult> Get(string lastName, bool? isRetired)
         {
-            var response = await _mediator.Send(request);
-            var list = await response.ToListAsync();
-            if (list.Any())
-                return Ok(list);
-            return NoContent();
+            try
+            {
+                var response = await _mediator.Send(new DirectorQueryRequest
+                {
+                    LastName = lastName,
+                    IsRetired = isRetired
+                });
+                var list = await response.ToListAsync();
+                if (list.Any())
+                    return Ok(list);
+                return NoContent();
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError("DirectorsGet Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during DirectorsGet."));
+            }
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> Get(int id)
         {
-            var response = await _mediator.Send(new DirectorQueryRequest());
-            var item = await response.SingleOrDefaultAsync(r => r.Id == id);
-            if (item is not null)
-                return Ok(item);
-            return NoContent();
+            try
+            {
+                var response = await _mediator.Send(new DirectorQueryRequest());
+                var item = await response.SingleOrDefaultAsync(r => r.Id == id);
+                if (item is not null)
+                    return Ok(item);
+                return NoContent();
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError("DirectorsGetById Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during DirectorsGetById."));
+            }
         }
 
         [HttpPost]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Post(DirectorAddRequest request)
         {
-            if (ModelState.IsValid)
+            try
             {
-                var response = await _mediator.Send(request);
-                if (response.IsSuccessful)
-                    return Ok(response);
-                ModelState.AddModelError("", response.Message);
+                if (ModelState.IsValid)
+                {
+                    var response = await _mediator.Send(request);
+                    if (response.IsSuccessful)
+                    {
+                        return Ok(response);
+                    }
+                    ModelState.AddModelError("DirectorsPost", response.Message);
+                }
+                return BadRequest(new CommandResponse(false, string.Join("|", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))));
             }
-            return BadRequest(ModelState);
+            catch (Exception exception)
+            {
+                _logger.LogError("DirectorsPost Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during DirectorsPost."));
+            }
         }
 
         [HttpPut]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Put(DirectorUpdateRequest request)
         {
-            if (ModelState.IsValid)
+            try
             {
-                var response = await _mediator.Send(request);
-                if (response.IsSuccessful)
-                    return Ok(response);
-                ModelState.AddModelError("", response.Message);
+                if (ModelState.IsValid)
+                {
+                    var response = await _mediator.Send(request);
+                    if (response.IsSuccessful)
+                    {
+                        return Ok(response);
+                    }
+                    ModelState.AddModelError("DirectorsPut", response.Message);
+                }
+                return BadRequest(new CommandResponse(false, string.Join("|", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))));
             }
-            return BadRequest(ModelState);
+            catch (Exception exception)
+            {
+                _logger.LogError("DirectorsPut Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during DirectorsPut."));
+            }
         }
 
         [HttpDelete("{id}")]
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int id)
         {
-            if (ModelState.IsValid)
+            try
             {
-                var response = await _mediator.Send(new DirectorRemoveRequest { Id = id });
+                var response = await _mediator.Send(new DirectorRemoveRequest() { Id = id });
                 if (response.IsSuccessful)
+                {
                     return Ok(response);
-                ModelState.AddModelError("", response.Message);
+                }
+                ModelState.AddModelError("DirectorsDelete", response.Message);
+                return BadRequest(new CommandResponse(false, string.Join("|", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))));
             }
-            return BadRequest(ModelState);
+            catch (Exception exception)
+            {
+                _logger.LogError("DirectorsDelete Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during DirectorsDelete."));
+            }
         }
     }
 }
