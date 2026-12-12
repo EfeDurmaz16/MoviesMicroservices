@@ -1,14 +1,16 @@
+#nullable disable
 using CORE.Models;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Movies.APP.Features.Genres;
-using Movies.APP.Features.Movies;
 
 namespace Movies.API.Controllers
 {
-    [Route("api/genres")]
+    [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class GenresController : ControllerBase
     {
         private readonly ILogger<GenresController> _logger;
@@ -21,135 +23,108 @@ namespace Movies.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get(
-            [FromQuery] GenreQueryRequest request, CancellationToken cancellationToken)
+        public async Task<IActionResult> Get(string name)
         {
             try
             {
-                if (!ModelState.IsValid)
-                    return InvalidRequest();
-
-                var response = await _mediator.Send(request, cancellationToken);
-                var list = await response.ToListAsync(cancellationToken);
-                return list.Count > 0 ? Ok(list) : NoContent();
+                var response = await _mediator.Send(new GenreQueryRequest { Name = name });
+                var list = await response.ToListAsync();
+                if (list.Any())
+                    return Ok(list);
+                return NoContent();
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "GenresGet failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during GenresGet."));
+                _logger.LogError("GenresGet Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during GenresGet."));
             }
         }
 
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+        [HttpGet("{id}")]
+        public async Task<IActionResult> Get(int id)
         {
             try
             {
-                var response = await _mediator.Send(new GenreQueryRequest(), cancellationToken);
-                var item = await response.SingleOrDefaultAsync(g => g.Id == id, cancellationToken);
-                return item is not null ? Ok(item) : NoContent();
+                var response = await _mediator.Send(new GenreQueryRequest());
+                var item = await response.SingleOrDefaultAsync(r => r.Id == id);
+                if (item is not null)
+                    return Ok(item);
+                return NoContent();
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "GenresGetById failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during GenresGetById."));
-            }
-        }
-
-        [HttpGet("{id:int}/movies")]
-        public async Task<IActionResult> GetMovies(int id, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var response = await _mediator.Send(new MovieQueryRequest(), cancellationToken);
-                var list = await response.Where(movie => movie.GenreId == id)
-                    .ToListAsync(cancellationToken);
-                return list.Count > 0 ? Ok(list) : NoContent();
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "GenresGetMovies failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during GenresGetMovies."));
+                _logger.LogError("GenresGetById Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during GenresGetById."));
             }
         }
 
         [HttpPost]
-        public async Task<IActionResult> Post(GenreAddRequest request, CancellationToken cancellationToken)
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Post(GenreAddRequest request)
         {
             try
             {
-                if (!ModelState.IsValid)
-                    return InvalidRequest();
-
-                var response = await _mediator.Send(request, cancellationToken);
-                if (response.IsSuccessful)
-                    return Ok(response);
-
-                ModelState.AddModelError(nameof(Post), response.Message);
-                return InvalidRequest();
+                if (ModelState.IsValid)
+                {
+                    var response = await _mediator.Send(request);
+                    if (response.IsSuccessful)
+                    {
+                        return Ok(response);
+                    }
+                    ModelState.AddModelError("GenresPost", response.Message);
+                }
+                return BadRequest(new CommandResponse(false, string.Join("|", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))));
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "GenresPost failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during GenresPost."));
+                _logger.LogError("GenresPost Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during GenresPost."));
             }
         }
 
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Put(int id, GenreUpdateRequest request, CancellationToken cancellationToken)
+        [HttpPut]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Put(GenreUpdateRequest request)
         {
             try
             {
-                if (!ModelState.IsValid)
-                    return InvalidRequest();
-
-                request.Id = id;
-                var response = await _mediator.Send(request, cancellationToken);
-                if (response.IsSuccessful)
-                    return Ok(response);
-
-                ModelState.AddModelError(nameof(Put), response.Message);
-                return InvalidRequest();
+                if (ModelState.IsValid)
+                {
+                    var response = await _mediator.Send(request);
+                    if (response.IsSuccessful)
+                    {
+                        return Ok(response);
+                    }
+                    ModelState.AddModelError("GenresPut", response.Message);
+                }
+                return BadRequest(new CommandResponse(false, string.Join("|", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))));
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "GenresPut failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during GenresPut."));
+                _logger.LogError("GenresPut Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during GenresPut."));
             }
         }
 
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Admin")]
+        public async Task<IActionResult> Delete(int id)
         {
             try
             {
-                var response = await _mediator.Send(new GenreRemoveRequest { Id = id }, cancellationToken);
+                var response = await _mediator.Send(new GenreRemoveRequest() { Id = id });
                 if (response.IsSuccessful)
+                {
                     return Ok(response);
-
-                ModelState.AddModelError(nameof(Delete), response.Message);
-                return InvalidRequest();
+                }
+                ModelState.AddModelError("GenresDelete", response.Message);
+                return BadRequest(new CommandResponse(false, string.Join("|", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage))));
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "GenresDelete failed.");
-                return StatusCode(StatusCodes.Status500InternalServerError,
-                    new CommandResponse(false, "An exception occurred during GenresDelete."));
+                _logger.LogError("GenresDelete Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during GenresDelete."));
             }
-        }
-
-        private BadRequestObjectResult InvalidRequest()
-        {
-            var messages = ModelState.Values
-                .SelectMany(entry => entry.Errors)
-                .Select(error => error.ErrorMessage);
-
-            return BadRequest(new CommandResponse(false, string.Join("|", messages)));
         }
     }
 }

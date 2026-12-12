@@ -10,8 +10,7 @@ namespace Movies.APP.Features.Genres
 {
     public class GenreUpdateRequest : Record, IRequest<CommandResponse>
     {
-        [Required(ErrorMessage = "{0} is required!")]
-        [StringLength(25, ErrorMessage = "{0} must be maximum {1} characters!")]
+        [Required, StringLength(25)]
         public string Name { get; set; }
     }
 
@@ -22,36 +21,24 @@ namespace Movies.APP.Features.Genres
         {
         }
 
-        public async Task<CommandResponse> Handle(
-            GenreUpdateRequest request,
+        public async Task<CommandResponse> Handle(GenreUpdateRequest request,
             CancellationToken cancellationToken)
         {
-            var name = request.Name.Trim();
+            if (await DbQuery()
+                .AnyAsync(genreEntity => genreEntity.Id != request.Id &&
+                    genreEntity.Name == request.Name.Trim(),
+                        cancellationToken))
+                return Error($"{request.Name} genre exists!");
 
-            if (await DbQuery().AnyAsync(
-                genre => genre.Id != request.Id &&
-                    genre.Name == name,
-                cancellationToken))
-            {
-                return Error("Genre with the same name exists!");
-            }
-
-            var genreEntity = await DbSingleAsync(
-                request.Id,
-                cancellationToken);
-
+            var genreEntity = await DbSingleAsync(request.Id, cancellationToken);
             if (genreEntity is null)
                 return Error("Genre not found!");
 
-            genreEntity.Name = name;
+            genreEntity.Name = request.Name.Trim();
+            await DbUpdateAsync(genreEntity, cancellationToken);
 
-            await DbUpdateAsync(
-                genreEntity,
-                cancellationToken);
-
-            return Success(
-                genreEntity.Id,
-                "Genre updated successfully.");
+            return Success(genreEntity.Id,
+                $"{genreEntity.Name} genre updated successfully.");
         }
     }
 }

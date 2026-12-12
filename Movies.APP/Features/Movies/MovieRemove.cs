@@ -18,8 +18,8 @@ namespace Movies.APP.Features.Movies
         {
         }
 
-        public async Task<CommandResponse> Handle(
-            MovieRemoveRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(MovieRemoveRequest request,
+            CancellationToken cancellationToken)
         {
             var movieEntity = await DbSingleAsync(request.Id, cancellationToken);
             if (movieEntity is null)

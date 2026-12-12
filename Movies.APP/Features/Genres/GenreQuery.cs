@@ -20,8 +20,7 @@ namespace Movies.APP.Features.Genres
     }
 
     public class GenreQueryHandler : DbService<Genre>,
-        IRequestHandler<GenreQueryRequest,
-            IQueryable<GenreQueryResponse>>
+        IRequestHandler<GenreQueryRequest, IQueryable<GenreQueryResponse>>
     {
         public GenreQueryHandler(DbContext db) : base(db)
         {
@@ -30,31 +29,23 @@ namespace Movies.APP.Features.Genres
         protected override IQueryable<Genre> DbQuery()
         {
             return base.DbQuery()
-                .Include(genre => genre.Movies)
-                .OrderBy(genre => genre.Name)
-                .ThenBy(genre => genre.Id);
+                .Include(g => g.Movies)
+                .OrderBy(g => g.Name);
         }
 
         public Task<IQueryable<GenreQueryResponse>> Handle(
-            GenreQueryRequest request,
-            CancellationToken cancellationToken)
+            GenreQueryRequest request, CancellationToken cancellationToken)
         {
-            var query = DbQuery();
-
+            var query = DbQuery().Select(g => new GenreQueryResponse
+            {
+                Id = g.Id,
+                Name = g.Name,
+                MovieCountR = g.Movies.Count
+            });
             if (!string.IsNullOrWhiteSpace(request.Name))
-            {
-                var name = request.Name.Trim();
-                var folded = name.ToLowerInvariant();
-                query = query.Where(genre =>
-                    genre.Name.Contains(name) || genre.Name.ToLower().Contains(folded));
-            }
+                query = query.Where(g => g.Name.StartsWith(request.Name.Trim()));
 
-            return Task.FromResult(query.Select(genre => new GenreQueryResponse
-            {
-                Id = genre.Id,
-                Name = genre.Name,
-                MovieCountR = genre.Movies.Count
-            }));
+            return Task.FromResult(query);
         }
     }
 }

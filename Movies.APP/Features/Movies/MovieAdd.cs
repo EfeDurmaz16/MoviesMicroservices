@@ -16,16 +16,13 @@ namespace Movies.APP.Features.Movies
 
         public DateTime? ReleaseDate { get; set; }
 
+        [Range(0, double.MaxValue)]
         public decimal? TotalRevenue { get; set; }
 
         [Required(ErrorMessage = "{0} is required!")]
-        [Range(1, int.MaxValue,
-            ErrorMessage = "{0} must be positive!")]
         public int? DirectorId { get; set; }
 
         [Required(ErrorMessage = "{0} is required!")]
-        [Range(1, int.MaxValue,
-            ErrorMessage = "{0} must be positive!")]
         public int? GenreId { get; set; }
     }
 
@@ -42,31 +39,23 @@ namespace Movies.APP.Features.Movies
         public async Task<CommandResponse> Handle(
             MovieAddRequest request, CancellationToken cancellationToken)
         {
-            if ((request.TotalRevenue ?? 0) < 0)
-                return Error("TotalRevenue cannot be negative.");
-
-            if (request.DirectorId is not int directorId ||
-                !await _db.Set<Director>().AnyAsync(d =>
-                    d.Id == directorId, cancellationToken))
-                return Error("Director not found!");
-
-            if (request.GenreId is not int genreId ||
-                !await _db.Set<Genre>().AnyAsync(g =>
-                    g.Id == genreId, cancellationToken))
-                return Error("Genre not found!");
-
             if (await DbQuery().AnyAsync(m =>
                 m.Name == request.Name.Trim(), cancellationToken
             ))
                 return Error("Movie with the same name exists!");
+
+            if (!await _db.Set<Director>().AnyAsync(d => d.Id == request.DirectorId, cancellationToken))
+                return Error("Director not found!");
+            if (!await _db.Set<Genre>().AnyAsync(g => g.Id == request.GenreId, cancellationToken))
+                return Error("Genre not found!");
 
             var movieEntity = new Movie
             {
                 Name = request.Name.Trim(),
                 ReleaseDate = request.ReleaseDate,
                 TotalRevenue = request.TotalRevenue ?? 0,
-                DirectorId = directorId,
-                GenreId = genreId
+                DirectorId = request.DirectorId ?? 0,
+                GenreId = request.GenreId ?? 0
             };
             await DbAddAsync(movieEntity, cancellationToken);
 

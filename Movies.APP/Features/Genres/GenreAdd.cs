@@ -10,8 +10,7 @@ namespace Movies.APP.Features.Genres
 {
     public class GenreAddRequest : Record, IRequest<CommandResponse>
     {
-        [Required(ErrorMessage = "{0} is required!")]
-        [StringLength(25, ErrorMessage = "{0} must be maximum {1} characters!")]
+        [Required, StringLength(25)]
         public string Name { get; set; }
     }
 
@@ -22,29 +21,23 @@ namespace Movies.APP.Features.Genres
         {
         }
 
-        public async Task<CommandResponse> Handle(
-            GenreAddRequest request,
+        public async Task<CommandResponse> Handle(GenreAddRequest request,
             CancellationToken cancellationToken)
         {
-            var name = request.Name.Trim();
-
-            if (await DbQuery().AnyAsync(
-                genre => genre.Name == name,
-                cancellationToken))
-            {
-                return Error("Genre with the same name exists!");
-            }
+            if (await DbQuery()
+                .AnyAsync(genreEntity =>
+                    genreEntity.Name == request.Name.Trim(),
+                        cancellationToken))
+                return Error(request.Name + " genre exists!");
 
             var genreEntity = new Genre
             {
-                Name = name
+                Name = request.Name.Trim()
             };
-
             await DbAddAsync(genreEntity, cancellationToken);
 
-            return Success(
-                genreEntity.Id,
-                "Genre created successfully.");
+            return Success(genreEntity.Id, genreEntity.Name +
+                " genre created successfully.");
         }
     }
 }

@@ -20,18 +20,18 @@ namespace Movies.APP.Features.Directors
 
         protected override IQueryable<Director> DbQuery()
         {
-            return base.DbQuery().Include(d => d.Movies);
+            return base.DbQuery().Include(directorEntity => directorEntity.Movies);
         }
 
-        public async Task<CommandResponse> Handle(
-            DirectorRemoveRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(DirectorRemoveRequest request,
+            CancellationToken cancellationToken)
         {
             var directorEntity = await DbSingleAsync(request.Id, cancellationToken);
             if (directorEntity is null)
                 return Error("Director not found!");
 
             if (directorEntity.Movies.Any())
-                return Error("Director has related movies!");
+                return Error("Director has relational movies!");
 
             await DbRemoveAsync(directorEntity, cancellationToken);
 

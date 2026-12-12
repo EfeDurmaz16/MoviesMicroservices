@@ -33,34 +33,26 @@ namespace Movies.APP.Features.Directors
         protected override IQueryable<Director> DbQuery()
         {
             return base.DbQuery()
-                .OrderBy(director => director.LastName)
-                .ThenBy(director => director.FirstName)
-                .ThenBy(director => director.Id);
+                .OrderBy(d => d.LastName)
+                .ThenBy(d => d.FirstName);
         }
 
         public Task<IQueryable<DirectorQueryResponse>> Handle(
             DirectorQueryRequest request, CancellationToken cancellationToken)
         {
-            var query = DbQuery();
-
+            var query = DbQuery().Select(d => new DirectorQueryResponse
+            {
+                Id = d.Id,
+                FirstName = d.FirstName,
+                LastName = d.LastName,
+                IsRetired = d.IsRetired
+            });
             if (!string.IsNullOrWhiteSpace(request.LastName))
-            {
-                var lastName = request.LastName.Trim();
-                var folded = lastName.ToLowerInvariant();
-                query = query.Where(director =>
-                    director.LastName.Contains(lastName) || director.LastName.ToLower().Contains(folded));
-            }
-
+                query = query.Where(d => d.LastName.StartsWith(request.LastName.Trim()));
             if (request.IsRetired.HasValue)
-                query = query.Where(director => director.IsRetired == request.IsRetired.Value);
+                query = query.Where(d => d.IsRetired == request.IsRetired);
 
-            return Task.FromResult(query.Select(director => new DirectorQueryResponse
-            {
-                Id = director.Id,
-                FirstName = director.FirstName,
-                LastName = director.LastName,
-                IsRetired = director.IsRetired
-            }));
+            return Task.FromResult(query);
         }
     }
 }

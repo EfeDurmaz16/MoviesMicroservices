@@ -20,31 +20,22 @@ namespace Movies.APP.Features.Genres
 
         protected override IQueryable<Genre> DbQuery()
         {
-            return base.DbQuery()
-                .Include(genre => genre.Movies);
+            return base.DbQuery().Include(genreEntity => genreEntity.Movies);
         }
 
-        public async Task<CommandResponse> Handle(
-            GenreRemoveRequest request,
+        public async Task<CommandResponse> Handle(GenreRemoveRequest request,
             CancellationToken cancellationToken)
         {
-            var genreEntity = await DbSingleAsync(
-                request.Id,
-                cancellationToken);
-
+            var genreEntity = await DbSingleAsync(request.Id, cancellationToken);
             if (genreEntity is null)
                 return Error("Genre not found!");
 
             if (genreEntity.Movies.Any())
-                return Error("Genre has related movies!");
+                return Error("Genre has relational movies!");
 
-            await DbRemoveAsync(
-                genreEntity,
-                cancellationToken);
+            await DbRemoveAsync(genreEntity, cancellationToken);
 
-            return Success(
-                genreEntity.Id,
-                "Genre deleted successfully.");
+            return Success(genreEntity.Id, "Genre deleted successfully.");
         }
     }
 }

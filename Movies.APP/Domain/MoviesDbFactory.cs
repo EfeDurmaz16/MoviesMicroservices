@@ -5,10 +5,12 @@ namespace Movies.APP.Domain
 {
     public class MoviesDbFactory : IDesignTimeDbContextFactory<MoviesDb>
     {
+        const string CONNECTIONSTRING = "data source=MoviesDB.db";
+
         public MoviesDb CreateDbContext(string[] args)
         {
             var optionsBuilder = new DbContextOptionsBuilder<MoviesDb>();
-            optionsBuilder.UseSqlite("Data Source=MoviesDB.db");
+            optionsBuilder.UseSqlite(CONNECTIONSTRING);
             return new MoviesDb(optionsBuilder.Options);
         }
 

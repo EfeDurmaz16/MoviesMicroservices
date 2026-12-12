@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Movies.APP.Domain;
 
@@ -5,6 +6,7 @@ namespace Movies.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize(Roles = "Admin")]
     public class MoviesDbController : ControllerBase
     {
         [HttpGet, Route("~/api/SeedDb")]

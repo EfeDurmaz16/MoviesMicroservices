@@ -10,12 +10,10 @@ namespace Movies.APP.Features.Directors
 {
     public class DirectorAddRequest : Record, IRequest<CommandResponse>
     {
-        [Required(ErrorMessage = "{0} is required!")]
-        [StringLength(50, ErrorMessage = "{0} must be maximum {1} characters!")]
+        [Required, StringLength(50)]
         public string FirstName { get; set; }
 
-        [Required(ErrorMessage = "{0} is required!")]
-        [StringLength(50, ErrorMessage = "{0} must be maximum {1} characters!")]
+        [Required, StringLength(50)]
         public string LastName { get; set; }
 
         public bool IsRetired { get; set; }
@@ -28,13 +26,9 @@ namespace Movies.APP.Features.Directors
         {
         }
 
-        public async Task<CommandResponse> Handle(
-            DirectorAddRequest request, CancellationToken cancellationToken)
+        public async Task<CommandResponse> Handle(DirectorAddRequest request,
+            CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(request.FirstName) ||
-                string.IsNullOrWhiteSpace(request.LastName))
-                return Error("FirstName and LastName are required!");
-
             var directorEntity = new Director
             {
                 FirstName = request.FirstName.Trim(),
