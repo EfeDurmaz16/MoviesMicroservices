@@ -1,6 +1,6 @@
 # Movies Microservices
 
-CTIS 465 movie catalog. The [catalog](docs/er-diagram.md) follows the instructor's [Games example](https://github.com/cagilalsac/GamesMicroservices/tree/d9c6b9f6d008019680f63a527eab525d760b0621). Authentication and routing follow [Users](https://github.com/cagilalsac/UsersMicroservices/tree/8cfffbd144f769a49846375d36188bcfc197d426) and the [in-class project](https://github.com/cagilalsac/UsersMicroservicesCTIS/tree/e6b2fd6e3c65800b9691e28832e3376233a51234).
+CTIS 465 [movie catalog](docs/er-diagram.md), adapted from the instructor's [UsersMicroservices](https://github.com/cagilalsac/UsersMicroservices/tree/8cfffbd144f769a49846375d36188bcfc197d426). The catalog controllers follow `StatusesController`. Movie commands follow `User`, genre names follow `Role`, and both parent delete handlers follow `StatusRemove`.
 
 ## Run locally
 
