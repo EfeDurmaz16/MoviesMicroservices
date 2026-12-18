@@ -4,14 +4,7 @@ CTIS 465 [movie catalog](docs/er-diagram.md), adapted from the instructor's [Use
 
 ## Run locally
 
-Use the .NET 8 SDK. From the repository root, build and set a local signing key once. Both APIs use the same development secret.
-
-```sh
-dotnet build MoviesMicroservices.sln
-dotnet user-secrets set SecurityKey "$(openssl rand -hex 32)" --project Users.API
-```
-
-Alternatively, set the same random `SecurityKey` environment variable of at least 32 characters for both APIs. Start each service in a separate terminal or use its `http` profile in Rider.
+Open `MoviesMicroservices.sln` in Rider with the .NET 8 SDK. Run the `http` profiles for Users.API, Movies.API and Gateway.API. No key setup is needed for the local demo. Alternatively, run these commands from the repository root in separate terminals.
 
 ```sh
 dotnet run --project Users.API --launch-profile http
@@ -19,7 +12,9 @@ dotnet run --project Movies.API --launch-profile http
 dotnet run --project Gateway.API --launch-profile http
 ```
 
-Both APIs apply SQLite migrations on startup. Back up any old `MoviesDB.db` first. The Phase 1 migration keeps one genre per movie and removes the old join table. Users.API creates the instructor's demo accounts only in an empty `MovieUsers.db` in Development. These local accounts use the course example's plain-text passwords. Use only disposable data on localhost.
+Both APIs apply SQLite migrations on startup. Back up any old `MoviesDB.db` first. The Phase 1 migration keeps one genre per movie and removes the old join table.
+
+Development uses a public demo signing key and creates demo accounts in an empty `MovieUsers.db`. Anyone with the demo key can sign tokens. Use only disposable data on localhost. Outside Development, set the same private, randomly generated `SecurityKey` on both APIs (at least 32 characters).
 
 ## Try the services
 
