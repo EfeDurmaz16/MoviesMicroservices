@@ -21,6 +21,13 @@ builder.Configuration["SecurityKey"] ??= "CTIS465-Movies-Public-Local-Demo-Only"
 builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy => policy
+        .AllowAnyOrigin()
+        .AllowAnyHeader()
+        .AllowAnyMethod());
+});
 
 var app = builder.Build();
 
@@ -28,11 +35,12 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<UsersDb>();
     db.Database.Migrate();
-    if (app.Environment.IsDevelopment())
-        UsersDbFactory.SeedDb(db);
+    UsersDbFactory.SeedDb(db);
 }
 
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseHttpsRedirection();
 app.MapControllers();
+app.UseCors();
 app.Run();
