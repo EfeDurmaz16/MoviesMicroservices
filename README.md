@@ -31,4 +31,4 @@ The gateway at `http://localhost:5263` accepts the same API paths and forwards t
 | Other catalog reads | Signed-in user |
 | POST, PUT, DELETE and sample data | Admin |
 
-Use `/api/Movies`, `/api/Directors` and `/api/Genres` for lists, POST and PUT. Supply `id` in the PUT body. Append `/{id}` for a single GET or DELETE. Text filters match case-insensitive substrings. Use `directorId` and `genreId` on the movie list to find related movies.
+Use `/api/Movies`, `/api/Directors` and `/api/Genres` for lists, POST and PUT. Supply `id` in the PUT body. Append `/{id}` for a single GET or DELETE. Text filters match prefixes. Use `directorId` and `genreId` on the movie list to find related movies.

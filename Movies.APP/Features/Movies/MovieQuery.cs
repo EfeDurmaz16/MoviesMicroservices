@@ -57,10 +57,7 @@ namespace Movies.APP.Features.Movies
         {
             var query = DbQuery();
             if (!string.IsNullOrWhiteSpace(request.Name))
-            {
-                var name = request.Name.Trim().ToLower();
-                query = query.Where(m => m.Name.ToLower().Contains(name));
-            }
+                query = query.Where(m => m.Name.StartsWith(request.Name.Trim()));
             if (request.ReleaseYear.HasValue)
                 query = query.Where(m => m.ReleaseDate.HasValue && m.ReleaseDate.Value.Year == request.ReleaseYear);
             if (request.DirectorId.HasValue)

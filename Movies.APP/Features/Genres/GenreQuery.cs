@@ -43,10 +43,7 @@ namespace Movies.APP.Features.Genres
                 MovieCountR = g.Movies.Count
             });
             if (!string.IsNullOrWhiteSpace(request.Name))
-            {
-                var name = request.Name.Trim().ToLower();
-                query = query.Where(g => g.Name.ToLower().Contains(name));
-            }
+                query = query.Where(g => g.Name.StartsWith(request.Name.Trim()));
 
             return Task.FromResult(query);
         }
