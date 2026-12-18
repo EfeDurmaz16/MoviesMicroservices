@@ -10,5 +10,4 @@ builder.Services.AddOcelot();
 var app = builder.Build();
 
 await app.UseOcelot();
-app.UseHttpsRedirection();
 app.Run();
