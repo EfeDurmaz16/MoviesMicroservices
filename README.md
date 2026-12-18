@@ -14,7 +14,7 @@ dotnet run --project Gateway.API --launch-profile http
 
 Both APIs apply SQLite migrations on startup. Back up any old `MoviesDB.db` first. The Phase 1 migration keeps one genre per movie and removes the old join table.
 
-Development uses a public demo signing key and creates demo accounts in an empty `MovieUsers.db`. Anyone with the demo key can sign tokens. Use only disposable data on localhost. Outside Development, set the same private, randomly generated `SecurityKey` on both APIs (at least 32 characters).
+This project is for local coursework only. Both APIs default to the same public demo key in `Program.cs`, even under the Movies HTTPS profile. Anyone with that key can sign tokens. Use disposable data on localhost. Users.API creates the demo accounts in an empty `MovieUsers.db` in Development.
 
 ## Try the services
 
