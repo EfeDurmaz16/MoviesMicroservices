@@ -17,8 +17,7 @@ foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         config => config.RegisterServicesFromAssemblies(assembly));
 }
 
-if (builder.Configuration["SecurityKey"] is not { Length: >= 32 })
-    throw new InvalidOperationException("Set SecurityKey to at least 32 characters.");
+builder.Configuration["SecurityKey"] ??= "CTIS465-Movies-Public-Local-Demo-Only";
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(config =>

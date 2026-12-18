@@ -16,8 +16,7 @@ foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
 
 builder.Services.AddScoped<IJwtAuthService, JwtAuthService>();
 
-if (builder.Configuration["SecurityKey"] is not { Length: >= 32 })
-    throw new InvalidOperationException("Set SecurityKey to at least 32 characters.");
+builder.Configuration["SecurityKey"] ??= "CTIS465-Movies-Public-Local-Demo-Only";
 
 builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
