@@ -48,7 +48,10 @@ namespace Movies.APP.Features.Directors
                 IsRetired = d.IsRetired
             });
             if (!string.IsNullOrWhiteSpace(request.LastName))
-                query = query.Where(d => d.LastName.StartsWith(request.LastName.Trim()));
+            {
+                var lastName = request.LastName.Trim().ToLower();
+                query = query.Where(d => d.LastName.ToLower().Contains(lastName));
+            }
             if (request.IsRetired.HasValue)
                 query = query.Where(d => d.IsRetired == request.IsRetired);
 
