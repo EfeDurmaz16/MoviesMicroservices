@@ -4,7 +4,6 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 using Movies.APP.Features.Movies;
 
 namespace Movies.API.Controllers
@@ -25,18 +24,18 @@ namespace Movies.API.Controllers
 
         [HttpGet]
         [AllowAnonymous]
-        public async Task<IActionResult> Get(string name,
-            [Range(1, 9999)] int? releaseYear, int? directorId, int? genreId)
+        public Task<IActionResult> Get()
+        {
+            return Search(new MovieQueryRequest());
+        }
+
+        [HttpPost("Search")]
+        [AllowAnonymous]
+        public async Task<IActionResult> Search(MovieQueryRequest request)
         {
             try
             {
-                var response = await _mediator.Send(new MovieQueryRequest
-                {
-                    Name = name,
-                    ReleaseYear = releaseYear,
-                    DirectorId = directorId,
-                    GenreId = genreId
-                });
+                var response = await _mediator.Send(request);
                 var list = await response.ToListAsync();
                 if (list.Any())
                     return Ok(list);
@@ -44,8 +43,8 @@ namespace Movies.API.Controllers
             }
             catch (Exception exception)
             {
-                _logger.LogError("MoviesGet Exception: " + exception.Message);
-                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during MoviesGet."));
+                _logger.LogError("MoviesSearch Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during MoviesSearch."));
             }
         }
 

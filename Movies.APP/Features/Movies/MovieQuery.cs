@@ -3,6 +3,7 @@ using CORE.Services;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Movies.APP.Domain;
+using System.ComponentModel.DataAnnotations;
 
 namespace Movies.APP.Features.Movies
 {
@@ -11,7 +12,11 @@ namespace Movies.APP.Features.Movies
     {
         public string Name { get; set; }
 
-        public int? ReleaseYear { get; set; }
+        [Range(1, 9999)]
+        public int? ReleaseYearStart { get; set; }
+
+        [Range(1, 9999)]
+        public int? ReleaseYearEnd { get; set; }
 
         public int? DirectorId { get; set; }
 
@@ -58,8 +63,10 @@ namespace Movies.APP.Features.Movies
             var query = DbQuery();
             if (!string.IsNullOrWhiteSpace(request.Name))
                 query = query.Where(m => m.Name.StartsWith(request.Name.Trim()));
-            if (request.ReleaseYear.HasValue)
-                query = query.Where(m => m.ReleaseDate.HasValue && m.ReleaseDate.Value.Year == request.ReleaseYear);
+            if (request.ReleaseYearStart.HasValue)
+                query = query.Where(m => m.ReleaseDate.HasValue && m.ReleaseDate.Value.Year >= request.ReleaseYearStart);
+            if (request.ReleaseYearEnd.HasValue)
+                query = query.Where(m => m.ReleaseDate.HasValue && m.ReleaseDate.Value.Year <= request.ReleaseYearEnd);
             if (request.DirectorId.HasValue)
                 query = query.Where(m => m.DirectorId == request.DirectorId);
             if (request.GenreId.HasValue)
