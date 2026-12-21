@@ -29,11 +29,8 @@ namespace Movies.APP.Features.Movies
     public class MovieAddHandler : DbService<Movie>,
         IRequestHandler<MovieAddRequest, CommandResponse>
     {
-        private readonly DbContext _db;
-
         public MovieAddHandler(DbContext db) : base(db)
         {
-            _db = db;
         }
 
         public async Task<CommandResponse> Handle(
@@ -43,11 +40,6 @@ namespace Movies.APP.Features.Movies
                 m.Name == request.Name.Trim(), cancellationToken
             ))
                 return Error("Movie with the same name exists!");
-
-            if (!await _db.Set<Director>().AnyAsync(d => d.Id == request.DirectorId, cancellationToken))
-                return Error("Director not found!");
-            if (!await _db.Set<Genre>().AnyAsync(g => g.Id == request.GenreId, cancellationToken))
-                return Error("Genre not found!");
 
             var movieEntity = new Movie
             {

@@ -23,15 +23,17 @@ namespace Movies.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get(string lastName, bool? isRetired)
+        public Task<IActionResult> Get()
+        {
+            return Search(new DirectorQueryRequest());
+        }
+
+        [HttpPost("Search")]
+        public async Task<IActionResult> Search(DirectorQueryRequest request)
         {
             try
             {
-                var response = await _mediator.Send(new DirectorQueryRequest
-                {
-                    LastName = lastName,
-                    IsRetired = isRetired
-                });
+                var response = await _mediator.Send(request);
                 var list = await response.ToListAsync();
                 if (list.Any())
                     return Ok(list);
@@ -39,8 +41,8 @@ namespace Movies.API.Controllers
             }
             catch (Exception exception)
             {
-                _logger.LogError("DirectorsGet Exception: " + exception.Message);
-                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during DirectorsGet."));
+                _logger.LogError("DirectorsSearch Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during DirectorsSearch."));
             }
         }
 

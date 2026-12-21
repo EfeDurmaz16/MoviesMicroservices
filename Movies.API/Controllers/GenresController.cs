@@ -23,11 +23,17 @@ namespace Movies.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get(string name)
+        public Task<IActionResult> Get()
+        {
+            return Search(new GenreQueryRequest());
+        }
+
+        [HttpPost("Search")]
+        public async Task<IActionResult> Search(GenreQueryRequest request)
         {
             try
             {
-                var response = await _mediator.Send(new GenreQueryRequest { Name = name });
+                var response = await _mediator.Send(request);
                 var list = await response.ToListAsync();
                 if (list.Any())
                     return Ok(list);
@@ -35,8 +41,8 @@ namespace Movies.API.Controllers
             }
             catch (Exception exception)
             {
-                _logger.LogError("GenresGet Exception: " + exception.Message);
-                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during GenresGet."));
+                _logger.LogError("GenresSearch Exception: " + exception.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, new CommandResponse(false, "An exception occurred during GenresSearch."));
             }
         }
 
